@@ -2,6 +2,8 @@
 # - DKNR_USERNAME
 # - DKNR_PASSWORD
 # - DKNR_SECRET
+# Optional, to read the RFXtrx directly (without rfxcom2mqtt):
+# - DKNR_RFXCOM_DEVICE (ex: /dev/ttyUSB0) and the devices section below
 #
 name: DKNRRfxcom
 
@@ -20,6 +22,10 @@ services:
       DKNR_USERNAME: ${DKNR_USERNAME}
       DKNR_PASSWORD: ${DKNR_PASSWORD}
       DKNR_SECRET: ${DKNR_SECRET}
+      # Direct mode: RFXtrx read by dknr-rfxcom, rfxcom2mqtt is not needed
+      # DKNR_RFXCOM_DEVICE: /dev/ttyUSB0
+    # devices:
+    #   - /dev/ttyUSB0:/dev/ttyUSB0
     ports:
       - 1880:1880
     volumes:

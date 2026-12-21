@@ -15,6 +15,8 @@ RUN usermod -aG dialout node-red
 ENV DKNR_USERNAME=admin \
       DKNR_PASSWORD=admin \
       DKNR_SECRET=dkrfxcom \
+      DKNR_RFXCOM_DEVICE= \
+      DKNR_RFXCOM_DEBUG= \
       DKNR_REPOSITORY=https://github.com/dknr-domotic/dknr-rfxcom \
       NODE_RED_ENABLE_PROJECTS=true \
       TZ=Europe\Paris
@@ -22,8 +24,8 @@ ENV DKNR_USERNAME=admin \
 # Image label
 LABEL org.opencontainers.image.authors="Jean-Christian Paul Denis" \
       org.opencontainers.image.source="https://github.com/dknr-domotic/dknr-rfxcom" \
-      org.opencontainers.image.title="DKNR Teleinfo" \
-      org.opencontainers.image.description="Teleinfo Parser with web UI and MQTT" \
+      org.opencontainers.image.title="DKNR RFXCom" \
+      org.opencontainers.image.description="RFXCom RFXtrx to MQTT with web UI" \
       org.opencontainers.image.licenses="AGPL-3.0"
 
 # Set system timezone

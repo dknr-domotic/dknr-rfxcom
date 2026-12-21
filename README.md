@@ -12,7 +12,12 @@
 
 La documentation détaillée est sur [dknr-domotic.github.io](https://dknr-domotic.github.io/sources/rfxcom/).
 
-Ce projet ne pilote pas directement le RFXtrx : il s'appuie sur [rfxcom2mqtt](https://github.com/rfxcom2mqtt/backend) qui publie les trames reçues sur votre serveur MQTT. dknr-rfxcom les traduit dans l'arborescence MQTT commune aux projets DKNR et les déclare à Home Assistant.
+dknr-rfxcom peut fonctionner de deux façons :
+
+* **en direct** : il lit lui-même le RFXtrx branché sur le serveur docker (bibliothèque [node-rfxcom](https://github.com/rfxcom/node-rfxcom)), sans autre logiciel. C'est le mode conseillé.
+* **avec [rfxcom2mqtt](https://github.com/rfxcom2mqtt/backend)** : rfxcom2mqtt pilote le RFXtrx et publie les trames reçues sur votre serveur MQTT, dknr-rfxcom les lit.
+
+Dans les deux cas, dknr-rfxcom traduit les trames dans l'arborescence MQTT commune aux projets DKNR et les déclare à Home Assistant.
 
 
 ## Fonctionnalités
@@ -33,7 +38,7 @@ Ce projet ne pilote pas directement le RFXtrx : il s'appuie sur [rfxcom2mqtt](ht
 Le matériel exact dépend de l'installation, mais l'utilisation du projet nécessite généralement :
 
 * un émetteur-récepteur **RFXCom RFXtrx433** (ou RFXtrx433XL).
-* le logiciel **rfxcom2mqtt** (image docker `rfxcom2mqtt/rfxcom2mqtt`) connecté au RFXtrx et à votre serveur MQTT.
+* en mode rfxcom2mqtt seulement : le logiciel **rfxcom2mqtt** (image docker `rfxcom2mqtt/rfxcom2mqtt`) connecté au RFXtrx et à votre serveur MQTT.
 * un serveur MQTT.
 * une machine exécutant le logiciel docker.
 
@@ -48,6 +53,25 @@ Utilisez le fichier docker-compose.yaml à la racine du dépôt en fournissant l
 * **DKNR_SECRET**   : un mot secret pour encrypter les credits.
 
 Le tableau de bord est disponible sur `http://<ip du serveur docker>:1880/` et l'éditeur Node-RED sur `http://<ip du serveur docker>:1880/admin`.
+
+### Mode direct
+
+Ajoutez au service `dknr_rfxcom` la variable **DKNR_RFXCOM_DEVICE** avec le port du RFXtrx, et donnez ce port au conteneur :
+
+```yaml
+    environment:
+      DKNR_RFXCOM_DEVICE: /dev/ttyUSB0
+    devices:
+      - /dev/ttyUSB0:/dev/ttyUSB0
+```
+
+rfxcom2mqtt n'est alors plus nécessaire : arrêtez-le, un seul programme peut ouvrir le port du RFXtrx.
+
+* Les protocoles du RFXtrx ne sont pas modifiés : il garde ceux enregistrés avec RFXmngr.
+* Si le RFXtrx est débranché ou ne répond plus, dknr-rfxcom réessaie toutes les 15 secondes.
+* **DKNR_RFXCOM_DEBUG** = `1` affiche les trames brutes dans le journal du conteneur.
+
+Sans **DKNR_RFXCOM_DEVICE**, dknr-rfxcom fonctionne avec rfxcom2mqtt comme avant.
 
 ### Exemple complet avec rfxcom2mqtt
 
@@ -129,7 +153,7 @@ Dans la page **Configurer** :
 
 * **Adresse IP**, **port**, **utilisateur** et **mot de passe** du serveur MQTT.
 * **Topic** : racine des topics DKNR (`dknr` par défaut).
-* **RFXCom2MQTT topic** : le `base_topic` de rfxcom2mqtt.
+* **RFXCom2MQTT topic** : le `base_topic` de rfxcom2mqtt (inutile en mode direct).
 * **Home assistant discovery topic** : `homeassistant` par défaut, laisser vide pour désactiver.
 * **Activation**.
 
@@ -159,7 +183,7 @@ Les sondes à plusieurs mesures numérotent leurs entités (`temperature1`, `tem
 
 ### Piloter une prise ou un interrupteur
 
-Une prise ne répond pas par radio : dknr-rfxcom doit avoir **reçu au moins une fois sa télécommande** pour connaître son protocole et son code. Appuyez une fois sur la télécommande, l'entité `command<unité>` apparaît alors et devient pilotable, y compris après un redémarrage. La commande est transmise à rfxcom2mqtt sur `rfxcom2mqtt/cmd/<type>/<subtype>/<id>/<unité>`.
+Une prise ne répond pas par radio : dknr-rfxcom doit avoir **reçu au moins une fois sa télécommande** pour connaître son protocole et son code. Appuyez une fois sur la télécommande, l'entité `command<unité>` apparaît alors et devient pilotable, y compris après un redémarrage. En mode direct, la commande est envoyée par le RFXtrx (lighting1, lighting2, lighting5 et lighting6) ; avec rfxcom2mqtt, elle lui est transmise sur `rfxcom2mqtt/cmd/<type>/<subtype>/<id>/<unité>`.
 
 L'état affiché après une commande est l'état demandé : la prise ne confirme pas qu'elle l'a reçu.
 
@@ -167,7 +191,7 @@ L'état affiché après une commande est l'état demandé : la prise ne confirme
 ## A faire
 
 * Pilotage des volets (blinds, rfy).
-* Pilotage des groupes et des appareils lighting6.
+* Pilotage des groupes, et des appareils lighting6 avec rfxcom2mqtt.
 * Renommer les appareils depuis le tableau de bord.
 
 
